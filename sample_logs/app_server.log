@@ -1,0 +1,18 @@
+2026-12-09 10:00:01,102 - app.startup - INFO - NEXLOG worker initialized on port 5000 (0 errors)
+2026-12-09 10:00:15,220 - auth.service - INFO - User session validated for user_101
+2026-12-09 10:01:02,410 - db.pool - WARNING - Connection pool usage at 75%
+2026-12-09 10:01:30,005 - auth.service - ERROR - Authentication failed for user_102 from 192.168.1.44
+2026-12-09 10:02:10,118 - api.gateway - INFO - GET /v1/status completed in 12ms
+2026-12-09 10:03:05,330 - cache.redis - DEBUG - Cache hit for key session_991
+2026-12-09 10:04:01,100 - auth.service - ERROR - Authentication failed for user_103 from 192.168.1.45
+2026-12-09 10:04:02,150 - auth.service - ERROR - Authentication failed for user_104 from 192.168.1.46
+2026-12-09 10:04:03,210 - auth.service - ERROR - Authentication failed for user_105 from 192.168.1.47
+2026-12-09 10:04:04,310 - auth.service - ERROR - Authentication failed for user_106 from 192.168.1.48
+2026-12-09 10:04:05,410 - auth.service - ERROR - Authentication failed for user_107 from 192.168.1.49
+2026-12-09 10:04:06,510 - auth.service - CRITICAL - Rate limiter triggered on auth.service due to repeated failures
+2026-12-09 10:04:07,610 - db.pool - ERROR - Connection timeout after 5000ms to host 10.0.0.12:5432
+2026-12-09 10:04:08,710 - db.pool - ERROR - Connection timeout after 5000ms to host 10.0.0.12:5432
+2026-12-09 10:05:12,000 - api.gateway - WARNING - Upstream latency exceeded 800ms
+2026-12-09 10:05:45,890 - api.gateway - INFO - Health check passed with no errors
+2026-12-09 10:06:10,200 - scheduler - INFO - Cleanup job completed
+2026-12-09 10:07:15,500 - auth.service - INFO - Normal traffic resumed

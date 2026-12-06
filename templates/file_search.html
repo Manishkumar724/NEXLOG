@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>File Discovery &amp; Search Engine</h1>
+    <p class="page-subtitle">Upload files to search content, filter metadata, inspect context lines, and detect SHA-256 duplicates.</p>
+  </div>
+  <div>
+    <a href="{{ url_for('files.api_export_search_csv') }}" class="btn btn-secondary btn-sm" id="exportSearchCsvBtn">
+      <i data-lucide="download" style="width:15px;height:15px;"></i> Export Search CSV
+    </a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="dropzone" id="fileDropzone">
+    <i data-lucide="upload-cloud" style="width:32px;height:32px;color:var(--accent-cyan);"></i>
+    <div style="font-weight:600;margin-top:8px;">Drop files here or click to browse</div>
+    <div class="card-subtitle" style="margin-top:4px;">Supported: {{ allowed_extensions | join(', ') | upper }} (processed in-memory, never stored permanently)</div>
+    <input type="file" id="fileInput" multiple style="display:none;">
+    <div class="file-pill-list" id="selectedFilePills"></div>
+  </div>
+
+  <div class="tabs">
+    <button type="button" class="tab-btn active" data-tab="searchTab">Content &amp; Metadata Search</button>
+    <button type="button" class="tab-btn" data-tab="duplicateTab">SHA-256 Duplicate Finder</button>
+  </div>
+
+  <div id="searchTab">
+    <div class="form-grid">
+      <div class="form-group" style="grid-column: span 2;">
+        <label for="searchQuery">Search Query</label>
+        <input type="text" id="searchQuery" class="form-control" placeholder="Keyword, exact phrase, multiple keywords, or regex...">
+      </div>
+      <div class="form-group">
+        <label for="searchMode">Search Mode</label>
+        <select id="searchMode" class="form-control">
+          <option value="partial">Partial / Substring</option>
+          <option value="whole_word">Whole Word</option>
+          <option value="exact_phrase">Exact Phrase</option>
+          <option value="multi_keyword">Multiple Keywords (OR)</option>
+          <option value="regex">Regular Expression</option>
+          <option value="filename_only">Filename Only</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="extFilter">Extension Filter (e.g. py,log)</label>
+        <input type="text" id="extFilter" class="form-control" placeholder="All allowed">
+      </div>
+      <div class="form-group">
+        <label for="fnFilter">Filename Contains</label>
+        <input type="text" id="fnFilter" class="form-control" placeholder="Optional filename filter">
+      </div>
+      <div class="form-group">
+        <label for="minSizeFilter">Min Size (Bytes)</label>
+        <input type="number" id="minSizeFilter" class="form-control" min="0" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label for="maxSizeFilter">Max Size (Bytes)</label>
+        <input type="number" id="maxSizeFilter" class="form-control" min="0" placeholder="Unlimited">
+      </div>
+      <div class="form-group">
+        <label>Options</label>
+        <label style="display:flex;align-items:center;gap:8px;padding-top:8px;cursor:pointer;">
+          <input type="checkbox" id="caseSensitiveChk" {% if preferences.case_sensitive %}checked{% endif %}>
+          <span>Case Sensitive</span>
+        </label>
+      </div>
+    </div>
+    <button type="button" class="btn btn-primary" id="runSearchBtn">
+      <i data-lucide="search" style="width:16px;height:16px;"></i> Run File Search
+    </button>
+  </div>
+
+  <div id="duplicateTab" style="display:none;">
+    <p class="card-subtitle" style="margin-bottom:14px;">Computes cryptographic SHA-256 hashes of every uploaded file to group identical content regardless of filename.</p>
+    <button type="button" class="btn btn-primary" id="runDuplicateBtn">
+      <i data-lucide="copy-check" style="width:16px;height:16px;"></i> Scan for Duplicates (SHA-256)
+    </button>
+  </div>
+</div>
+
+<div id="searchWarnings"></div>
+<div id="searchResultsArea"></div>
+<div id="duplicateResultsArea"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/file_search.js') }}"></script>
+{% endblock %}

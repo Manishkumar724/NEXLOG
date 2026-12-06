@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>About NEXLOG</h1>
+    <p class="page-subtitle">{{ app_title }} — B.Tech CSE Final Year Project</p>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2 class="card-title" style="margin-bottom:10px;">Database-Free Architecture</h2>
+    <p class="card-subtitle" style="line-height:1.7;">
+      NEXLOG is engineered with a strict <strong>zero-database</strong> architecture. No SQL, NoSQL, or external data stores are used.
+      All uploaded files and logs are processed strictly in-memory using Python data structures, with automatic TTL-based session eviction.
+      This guarantees zero persistent retention of sensitive logs or uploaded source files.
+    </p>
+  </div>
+  <div class="card">
+    <h2 class="card-title" style="margin-bottom:10px;">Core Capabilities</h2>
+    <ul style="color:var(--text-secondary);padding-left:18px;line-height:1.8;">
+      <li>Multi-format File Discovery &amp; Search (TXT, LOG, CSV, JSON, XML, PY, JS, HTML, CSS, MD, PDF, DOCX)</li>
+      <li>Cryptographic SHA-256 Duplicate File Detection</li>
+      <li>Flexible Log Parsing (Python, Apache/Nginx, JSON-lines, Standard &amp; Unstructured)</li>
+      <li>Explainable Statistical Anomaly Detection (Z-Score, Moving Average, Burst &amp; Severity Skew)</li>
+      <li>CSV &amp; ReportLab PDF Report Generation</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

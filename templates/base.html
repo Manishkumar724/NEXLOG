@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ app_name }} — {{ app_title }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="{{ url_for('dashboard.index') }}" class="brand-link">
+          <img src="{{ url_for('static', filename='images/nexlog-logo.svg') }}" alt="NEXLOG Logo" class="brand-logo">
+          <div class="brand-text">
+            <span class="brand-title">NEXLOG</span>
+            <span class="brand-sub">Log &amp; File Intelligence</span>
+          </div>
+        </a>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Main Navigation">
+        <a href="{{ url_for('dashboard.index') }}" class="nav-item {% if active_page == 'overview' %}active{% endif %}">
+          <i data-lucide="layout-dashboard"></i><span class="nav-label">Overview</span>
+        </a>
+        <a href="{{ url_for('files.file_search_page') }}" class="nav-item {% if active_page == 'file_search' %}active{% endif %}">
+          <i data-lucide="file-search"></i><span class="nav-label">File Search</span>
+        </a>
+        <a href="{{ url_for('logs.log_analyzer_page') }}" class="nav-item {% if active_page == 'log_analyzer' %}active{% endif %}">
+          <i data-lucide="terminal"></i><span class="nav-label">Log Analyzer</span>
+        </a>
+        <a href="{{ url_for('analytics.analytics_page') }}" class="nav-item {% if active_page == 'analytics' %}active{% endif %}">
+          <i data-lucide="bar-chart-3"></i><span class="nav-label">Analytics</span>
+        </a>
+        <a href="{{ url_for('reports.reports_page') }}" class="nav-item {% if active_page == 'reports' %}active{% endif %}">
+          <i data-lucide="file-down"></i><span class="nav-label">Reports</span>
+        </a>
+        <a href="{{ url_for('dashboard.about') }}" class="nav-item {% if active_page == 'about' %}active{% endif %}">
+          <i data-lucide="info"></i><span class="nav-label">About Project</span>
+        </a>
+        <a href="{{ url_for('dashboard.settings') }}" class="nav-item {% if active_page == 'settings' %}active{% endif %}">
+          <i data-lucide="settings"></i><span class="nav-label">Settings</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span class="db-free-pill"><i data-lucide="shield-check" style="width:13px;height:13px;"></i> <span class="sidebar-footer-text">Database-Free Mode</span></span>
+        <div class="sidebar-footer-text" style="margin-top:8px;">v{{ app_version }} • In-Memory Only</div>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn" id="sidebarToggleBtn" title="Toggle Sidebar">
+            <i data-lucide="panel-left"></i>
+          </button>
+          <span class="topbar-title">{{ app_tagline }}</span>
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="btn btn-secondary btn-sm" id="clearSessionBtn" title="Clear temporary session data">
+            <i data-lucide="trash-2" style="width:14px;height:14px;"></i> Reset Session
+          </button>
+        </div>
+      </header>
+
+      <main class="page-content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

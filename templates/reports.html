@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Report Generation &amp; Export</h1>
+    <p class="page-subtitle">Generate properly escaped CSV datasets and branded ReportLab PDF analysis reports from your current session.</p>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Executive PDF Report</h2>
+      <span class="badge badge-INFO">ReportLab</span>
+    </div>
+    <p class="card-subtitle" style="margin-bottom:16px;">
+      Includes NEXLOG branding, generation timestamp, analyzed filename ({{ log_filename or 'None loaded' }}), severity distribution table &amp; bar chart, top repeated errors, anomaly observations, and conclusion.
+    </p>
+    <button type="button" class="btn btn-primary" id="downloadPdfBtn">
+      <i data-lucide="file-text" style="width:16px;height:16px;"></i> Download PDF Report
+    </button>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Structured CSV Exports</h2>
+      <span class="badge badge-INFO">RFC-4180 Escaped</span>
+    </div>
+    <p class="card-subtitle" style="margin-bottom:14px;">Export specific subsets of your current session analysis.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;">
+      <button type="button" class="btn btn-secondary btn-sm csv-export-btn" data-type="log_entries" {% if not has_log_data %}disabled{% endif %}>All Log Entries</button>
+      <button type="button" class="btn btn-secondary btn-sm csv-export-btn" data-type="error_summary" {% if not has_log_data %}disabled{% endif %}>Error Summary</button>
+      <button type="button" class="btn btn-secondary btn-sm csv-export-btn" data-type="warning_summary" {% if not has_log_data %}disabled{% endif %}>Warning Summary</button>
+      <button type="button" class="btn btn-secondary btn-sm csv-export-btn" data-type="repeated_errors" {% if not has_log_data %}disabled{% endif %}>Repeated Error Groups</button>
+      <button type="button" class="btn btn-secondary btn-sm csv-export-btn" data-type="anomalies" {% if not has_log_data %}disabled{% endif %}>Anomaly Records</button>
+      <button type="button" class="btn btn-secondary btn-sm csv-export-btn" data-type="file_search" {% if not has_search_data %}disabled{% endif %}>File Search Results</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+{% endblock %}

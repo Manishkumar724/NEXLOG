@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Intelligent Analytics &amp; Anomaly Detection</h1>
+    <p class="page-subtitle">Statistical Z-score, moving-average, and heuristic pattern analysis on session logs.</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="anSeverityFilter">Severity Filter</label>
+      <select id="anSeverityFilter" class="form-control">
+        <option value="ALL">All Severities</option>
+        <option value="CRITICAL">CRITICAL</option>
+        <option value="ERROR">ERROR</option>
+        <option value="WARNING">WARNING</option>
+        <option value="INFO">INFO</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="anStartTime">Start Time</label>
+      <input type="text" id="anStartTime" class="form-control" placeholder="YYYY-MM-DD HH:MM:SS">
+    </div>
+    <div class="form-group">
+      <label for="anEndTime">End Time</label>
+      <input type="text" id="anEndTime" class="form-control" placeholder="YYYY-MM-DD HH:MM:SS">
+    </div>
+    <div class="form-group" style="justify-content:flex-end;">
+      <button type="button" class="btn btn-primary" id="applyAnalyticsFilterBtn">Apply Filter</button>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">1. Severity Distribution</h2></div>
+    <div class="chart-box"><canvas id="anSevChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">2. Errors vs Warnings</h2></div>
+    <div class="chart-box"><canvas id="anErrWarnChart"></canvas></div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">3. Log Frequency Over Time</h2></div>
+    <div class="chart-box"><canvas id="anFreqChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">4. Repeated Error Patterns</h2></div>
+    <div class="chart-box"><canvas id="anRepeatedChart"></canvas></div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">5. File Extension Distribution</h2></div>
+    <div class="chart-box"><canvas id="anExtChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">6. Anomaly Occurrence Timeline</h2></div>
+    <div class="chart-box"><canvas id="anAnomalyTimelineChart"></canvas></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Detected Statistical Anomalies &amp; Heuristic Warnings</h2>
+    <span class="card-subtitle">Explainable statistical methods</span>
+  </div>
+  <div id="anomaliesList"></div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2 class="card-title">Analytics Insights</h2></div>
+  <div id="analyticsInsightsList"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.NEXLOG_ANALYTICS_SUMMARY = {{ summary | tojson if summary else '{}' }};
+</script>
+<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+{% endblock %}

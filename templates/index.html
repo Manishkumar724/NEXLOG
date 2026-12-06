@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>System Overview</h1>
+    <p class="page-subtitle">Real-time session telemetry from in-memory file discovery and log analysis.</p>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;">
+    <a href="{{ url_for('files.file_search_page') }}" class="btn btn-primary btn-sm"><i data-lucide="file-search" style="width:15px;height:15px;"></i> Start File Search</a>
+    <a href="{{ url_for('logs.log_analyzer_page') }}" class="btn btn-secondary btn-sm"><i data-lucide="terminal" style="width:15px;height:15px;"></i> Analyze Log File</a>
+    <a href="{{ url_for('analytics.analytics_page') }}" class="btn btn-secondary btn-sm"><i data-lucide="bar-chart-3" style="width:15px;height:15px;"></i> View Analytics</a>
+    <a href="{{ url_for('reports.reports_page') }}" class="btn btn-secondary btn-sm"><i data-lucide="file-down" style="width:15px;height:15px;"></i> Generate Report</a>
+  </div>
+</div>
+
+{% set c = summary.cards if summary else {} %}
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">Files Processed</div>
+    <div class="stat-value" id="statFiles">{{ c.get('files_processed', 0) }}</div>
+    <div class="stat-meta">Current session only</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Log Entries Analyzed</div>
+    <div class="stat-value" id="statLogEntries">{{ c.get('total_log_entries', 0) }}</div>
+    <div class="stat-meta">{{ summary.log_filename if summary and summary.log_filename else 'No log loaded' }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Errors Detected</div>
+    <div class="stat-value" style="color:var(--sev-error);" id="statErrors">{{ c.get('errors_detected', 0) }}</div>
+    <div class="stat-meta">Severity: ERROR</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Warnings Detected</div>
+    <div class="stat-value" style="color:var(--sev-warning);" id="statWarnings">{{ c.get('warnings_detected', 0) }}</div>
+    <div class="stat-meta">Severity: WARNING</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Critical Events</div>
+    <div class="stat-value" style="color:var(--sev-critical);" id="statCritical">{{ c.get('critical_events', 0) }}</div>
+    <div class="stat-meta">Severity: CRITICAL</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Duplicate Files Found</div>
+    <div class="stat-value" style="color:var(--accent-cyan);" id="statDuplicates">{{ c.get('duplicate_files_found', 0) }}</div>
+    <div class="stat-meta">SHA-256 content match</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Log Severity Distribution</h2>
+      <span class="card-subtitle">Actual parsed entries</span>
+    </div>
+    <div class="chart-box"><canvas id="dashSeverityChart"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Critical, Errors &amp; Warnings</h2>
+      <span class="card-subtitle">Severity comparison</span>
+    </div>
+    <div class="chart-box"><canvas id="dashErrWarnChart"></canvas></div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Error Frequency Timeline</h2>
+      <span class="card-subtitle" id="dashTimelineSub">Interval trend</span>
+    </div>
+    <div class="chart-box"><canvas id="dashTimelineChart"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">File Extension Distribution</h2>
+      <span class="card-subtitle">Search queries run: <strong id="dashSearchCount">{{ c.get('search_queries_run', 0) }}</strong></span>
+    </div>
+    <div class="chart-box"><canvas id="dashExtChart"></canvas></div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Automated Insights</h2>
+      <span class="card-subtitle">Generated from session data</span>
+    </div>
+    <div id="dashInsightsList">
+      {% if summary and summary.insights %}
+        {% for item in summary.insights %}
+        <div class="insight-item type-{{ item.type }}">
+          <div class="insight-title">{{ item.title }}</div>
+          <div class="insight-msg">{{ item.message }}</div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state">No session data yet. Upload files or analyze a log to view insights.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Recent Session Activity</h2>
+      <span class="card-subtitle">Cleared automatically when session ends</span>
+    </div>
+    <div id="dashActivityList">
+      {% if summary and summary.recent_activity %}
+        <table class="data-table">
+          <thead><tr><th>Time</th><th>Action</th><th>Details</th></tr></thead>
+          <tbody>
+            {% for act in summary.recent_activity %}
+            <tr>
+              <td class="mono">{{ act.timestamp }}</td>
+              <td><strong>{{ act.action }}</strong></td>
+              <td>{{ act.detail }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div class="empty-state">No actions recorded in this browser session yet.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.NEXLOG_INITIAL_SUMMARY = {{ summary | tojson if summary else '{}' }};
+</script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

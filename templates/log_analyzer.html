@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Advanced Log Analyzer</h1>
+    <p class="page-subtitle">Multi-format log parsing, severity classification, repeated error grouping, and interactive filtering.</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="dropzone" id="logDropzone">
+    <i data-lucide="file-text" style="width:32px;height:32px;color:var(--accent-cyan);"></i>
+    <div style="font-weight:600;margin-top:8px;">Drop a log file (.log, .txt, .json, .csv) or click to upload</div>
+    <div class="card-subtitle" id="selectedLogName" style="margin-top:4px;">Supports Python, Apache, Nginx, JSON-lines, and unstructured logs</div>
+    <input type="file" id="logFileInput" accept=".log,.txt,.out,.err,.csv,.json" style="display:none;">
+  </div>
+  <button type="button" class="btn btn-primary" id="analyzeLogBtn">
+    <i data-lucide="play" style="width:16px;height:16px;"></i> Analyze Log File
+  </button>
+</div>
+
+<div id="logSummarySection" style="display:none;">
+  <div class="stats-grid" id="logSeverityCards"></div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Repeated Error Patterns</h2>
+        <span class="card-subtitle">Normalized grouping</span>
+      </div>
+      <div id="repeatedErrorsBox"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Log Timeline</h2>
+        <span class="card-subtitle" id="logTimelineNote"></span>
+      </div>
+      <div class="chart-box"><canvas id="logTimelineChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Parsed Log Entries</h2>
+      <span class="card-subtitle" id="logFormatBadge"></span>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="logSearchQuery">Keyword / Phrase</label>
+        <input type="text" id="logSearchQuery" class="form-control" placeholder="Filter messages...">
+      </div>
+      <div class="form-group">
+        <label for="logSeverityFilter">Severity</label>
+        <select id="logSeverityFilter" class="form-control">
+          <option value="ALL">All Severities</option>
+          <option value="CRITICAL">CRITICAL</option>
+          <option value="ERROR">ERROR</option>
+          <option value="WARNING">WARNING</option>
+          <option value="INFO">INFO</option>
+          <option value="DEBUG">DEBUG</option>
+          <option value="OTHER">OTHER</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="logSourceFilter">Source</label>
+        <input type="text" id="logSourceFilter" class="form-control" placeholder="e.g. auth.service">
+      </div>
+      <div class="form-group">
+        <label for="logStartTime">Start Time (ISO / YYYY-MM-DD HH:MM:SS)</label>
+        <input type="text" id="logStartTime" class="form-control" placeholder="Optional">
+      </div>
+      <div class="form-group">
+        <label for="logEndTime">End Time</label>
+        <input type="text" id="logEndTime" class="form-control" placeholder="Optional">
+      </div>
+      <div class="form-group" style="justify-content:flex-end;">
+        <div style="display:flex;gap:10px;align-items:center;">
+          <label style="display:flex;align-items:center;gap:5px;"><input type="checkbox" id="logExactChk"> Exact</label>
+          <label style="display:flex;align-items:center;gap:5px;"><input type="checkbox" id="logCaseChk"> Case</label>
+          <button type="button" class="btn btn-primary btn-sm" id="applyLogFilterBtn">Filter</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Line</th>
+            <th>Timestamp</th>
+            <th>Severity</th>
+            <th>Source</th>
+            <th>Message</th>
+          </tr>
+        </thead>
+        <tbody id="logTableBody"></tbody>
+      </table>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;">
+      <span class="card-subtitle" id="logPaginationInfo"></span>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-secondary btn-sm" id="prevLogPageBtn">Previous</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="nextLogPageBtn">Next</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/log_analyzer.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Settings &amp; Session Preferences</h1>
+    <p class="page-subtitle">Configure ephemeral in-memory preferences for your current browser session.</p>
+  </div>
+</div>
+
+<div class="card" style="max-width:640px;">
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="prefPageSize">Log Table Page Size (10–200)</label>
+      <input type="number" id="prefPageSize" class="form-control" min="10" max="200" value="{{ preferences.get('page_size', 50) }}">
+    </div>
+    <div class="form-group">
+      <label for="prefContextLines">Search Context Lines (0–10)</label>
+      <input type="number" id="prefContextLines" class="form-control" min="0" max="10" value="{{ preferences.get('context_lines', 2) }}">
+    </div>
+  </div>
+  <div class="form-group" style="margin-bottom:16px;">
+    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+      <input type="checkbox" id="prefCaseSensitive" {% if preferences.get('case_sensitive') %}checked{% endif %}>
+      <span>Default to Case-Sensitive File Search</span>
+    </label>
+  </div>
+  <div style="display:flex;gap:12px;">
+    <button type="button" class="btn btn-primary" id="savePrefsBtn">Save Session Preferences</button>
+    <button type="button" class="btn btn-danger" id="wipeSessionBtn">Clear All Session Data</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("savePrefsBtn").addEventListener("click", async () => {
+    const payload = {
+      page_size: Number(document.getElementById("prefPageSize").value),
+      context_lines: Number(document.getElementById("prefContextLines").value),
+      case_sensitive: document.getElementById("prefCaseSensitive").checked,
+    };
+    const res = await fetch("/api/session/preferences", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) showToast("Preferences updated for current session.", "success");
+    else showToast("Failed to update preferences.", "error");
+  });
+
+  document.getElementById("wipeSessionBtn").addEventListener("click", async () => {
+    const res = await fetch("/api/session/clear", { method: "POST" });
+    if (res.ok) {
+      showToast("Session memory cleared.", "success");
+      setTimeout(() => window.location.href = "/", 500);
+    }
+  });
+});
+</script>
+{% endblock %}

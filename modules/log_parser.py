@@ -1,7 +1,7 @@
 """Flexible multi-format log parser and severity classifier for NEXLOG."""
 
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timezone
 import json
 import re
 from typing import Any, Dict, List, Optional, Tuple
@@ -27,6 +27,15 @@ _SEVERITY_MAP = {
     "TRACE": "DEBUG",
 }
 
+_NUMERIC_LEVEL_MAP = {
+    "60": "CRITICAL",
+    "50": "ERROR",
+    "40": "WARNING",
+    "30": "INFO",
+    "20": "DEBUG",
+    "10": "DEBUG",
+}
+
 # Benign phrases that contain 'error' but do not indicate an error event
 _BENIGN_ERROR_PHRASES = re.compile(
     r"\b(?:0\s+errors?|no\s+errors?|without\s+errors?|error[_\s]?count\s*[:=]\s*0|errors?\s*[:=]\s*0)\b",
@@ -35,7 +44,7 @@ _BENIGN_ERROR_PHRASES = re.compile(
 
 # 1. Python standard logging: 2026-12-09 10:15:30,123 - app.auth - ERROR - Failed login
 _PYTHON_LOG_RE = re.compile(
-    r"^(?P<ts>\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}:\d{2}(?:[.,]\d{1,6})?(?:Z|[+-]\d{2}:?\d{2})?)\s+"
+    r"^(?P<ts>\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}:\d{2}(?:[.,]\d{1,9})?(?:Z|[+-]\d{2}:?\d{2})?)\s+"
     r"(?:-\s+(?P<src>[A-Za-z0-9_.\-/]+)\s+-\s+|\[(?P<src2>[A-Za-z0-9_.\-/]+)\]\s+)"
     r"(?P<lvl>CRITICAL|CRIT|FATAL|ERROR|ERR|WARNING|WARN|INFO|DEBUG|TRACE)\s*(?:-|\]|:)\s*(?P<msg>.*)$",
     re.IGNORECASE,
@@ -43,7 +52,7 @@ _PYTHON_LOG_RE = re.compile(
 
 # 2. Standard timestamp + [LEVEL] or LEVEL + optional source + message
 _STANDARD_LOG_RE = re.compile(
-    r"^(?P<ts>\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}:\d{2}(?:[.,]\d{1,6})?(?:Z|[+-]\d{2}:?\d{2})?)\s+"
+    r"^(?P<ts>\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}:\d{2}(?:[.,]\d{1,9})?(?:Z|[+-]\d{2}:?\d{2})?)\s+"
     r"[\[\(]?(?P<lvl>CRITICAL|CRIT|FATAL|EMERGENCY|ALERT|ERROR|ERR|SEVERE|WARNING|WARN|INFO|NOTICE|DEBUG|TRACE)[\]\)]?"
     r"(?:\s+[\[\(]?(?P<src>[A-Za-z0-9_.\-/:]+)[\]\)]?)?\s*[:\-]?\s*(?P<msg>.*)$",
     re.IGNORECASE,
@@ -60,9 +69,15 @@ _WEB_ERROR_LOG_RE = re.compile(
     r"\[(?P<lvl>[a-zA-Z:]+)\]\s+(?P<msg>.*)$"
 )
 
+# 5. Syslog (RFC 3164): Dec  9 10:15:30 host proc[1234]: message
+_SYSLOG_RE = re.compile(
+    r"^(?P<ts>[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?P<host>\S+)\s+"
+    r"(?P<proc>[A-Za-z0-9_.\-/]+)(?:\[\d+\])?:\s*(?P<msg>.*)$"
+)
+
 # Leading timestamp extractor for unstructured lines
 _LEADING_TS_RE = re.compile(
-    r"^(?P<ts>\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}:\d{2}(?:[.,]\d{1,6})?(?:Z|[+-]\d{2}:?\d{2})?)\s+(?P<rest>.*)$"
+    r"^(?P<ts>\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}:\d{2}(?:[.,]\d{1,9})?(?:Z|[+-]\d{2}:?\d{2})?)\s+(?P<rest>.*)$"
 )
 
 # Explicit severity token in unstructured text
@@ -86,16 +101,30 @@ _TS_FORMATS = (
 
 
 def parse_timestamp(ts_str: Optional[str]) -> Optional[datetime]:
-    """Attempt to parse a timestamp string into a naive UTC/local datetime."""
-    if not ts_str:
+    """Attempt to parse a timestamp string (or epoch seconds/ms) into a naive datetime."""
+    if ts_str is None or ts_str == "":
         return None
-    cleaned = ts_str.strip()
+    if isinstance(ts_str, (int, float)):
+        epoch = float(ts_str)
+        if epoch > 1e12:
+            epoch /= 1000.0
+        try:
+            return datetime.fromtimestamp(epoch, tz=timezone.utc).replace(tzinfo=None)
+        except (OSError, OverflowError, ValueError):
+            return None
+
+    cleaned = str(ts_str).strip()
+    if cleaned.isdigit() and len(cleaned) in (10, 13):
+        return parse_timestamp(int(cleaned))
     if cleaned.endswith("Z") and len(cleaned) > 10:
         cleaned = cleaned[:-1]
-    # Normalize ISO timezone like +00:00 if present
-    tz_match = re.search(r"([+-]\d{2}):(\d{2})$", cleaned)
-    if tz_match:
-        cleaned = cleaned[: tz_match.start()]
+    # Normalize ISO timezone like +00:00 or +0000 if present
+    if len(cleaned) > 19:
+        tz_match = re.search(r"([+-]\d{2}):?(\d{2})$", cleaned)
+        if tz_match:
+            cleaned = cleaned[: tz_match.start()]
+    # Truncate >6 fractional digits (nanoseconds) to microseconds for strptime %f
+    cleaned = re.sub(r"([.,]\d{6})\d+", r"\1", cleaned)
     for fmt in _TS_FORMATS:
         try:
             dt = datetime.strptime(cleaned, fmt)
@@ -131,10 +160,16 @@ def parse_log_line(raw_line: str, line_number: int) -> Dict[str, Any]:
         try:
             obj = json.loads(stripped)
             if isinstance(obj, dict):
-                raw_lvl = str(obj.get("level") or obj.get("severity") or obj.get("lvl") or "").upper()
-                severity = _SEVERITY_MAP.get(raw_lvl, "OTHER")
+                raw_lvl = str(
+                    obj.get("level")
+                    or obj.get("levelname")
+                    or obj.get("severity")
+                    or obj.get("lvl")
+                    or ""
+                ).upper()
+                severity = _SEVERITY_MAP.get(raw_lvl) or _NUMERIC_LEVEL_MAP.get(raw_lvl, "OTHER")
                 ts_raw = obj.get("timestamp") or obj.get("time") or obj.get("ts") or obj.get("@timestamp")
-                dt = parse_timestamp(str(ts_raw)) if ts_raw else None
+                dt = parse_timestamp(ts_raw) if ts_raw is not None else None
                 msg = str(obj.get("message") or obj.get("msg") or obj.get("event") or stripped)
                 src = str(obj.get("logger") or obj.get("source") or obj.get("service") or "-")
                 if severity == "OTHER":
@@ -142,7 +177,7 @@ def parse_log_line(raw_line: str, line_number: int) -> Dict[str, Any]:
                 return {
                     "line_number": line_number,
                     "timestamp": dt.isoformat() if dt else None,
-                    "timestamp_display": dt.strftime("%Y-%m-%d %H:%M:%S") if dt else (str(ts_raw) if ts_raw else "-"),
+                    "timestamp_display": dt.strftime("%Y-%m-%d %H:%M:%S") if dt else (str(ts_raw) if ts_raw is not None else "-"),
                     "severity": severity,
                     "source": src or "-",
                     "message": msg,
@@ -229,7 +264,29 @@ def parse_log_line(raw_line: str, line_number: int) -> Dict[str, Any]:
             "format_type": "web_error",
         }
 
-    # 5. Unstructured fallback (possibly with leading timestamp)
+    # 5. Syslog (RFC 3164)
+    m = _SYSLOG_RE.match(stripped)
+    if m:
+        ts_raw = m.group("ts")
+        dt = None
+        try:
+            normalized_syslog_ts = " ".join(ts_raw.split())
+            dt = datetime.strptime(f"{datetime.now().year} {normalized_syslog_ts}", "%Y %b %d %H:%M:%S")
+        except ValueError:
+            dt = None
+        msg = m.group("msg").strip()
+        return {
+            "line_number": line_number,
+            "timestamp": dt.isoformat() if dt else None,
+            "timestamp_display": dt.strftime("%Y-%m-%d %H:%M:%S") if dt else ts_raw,
+            "severity": _classify_unstructured(msg),
+            "source": m.group("proc"),
+            "message": msg,
+            "raw_line": line,
+            "format_type": "syslog",
+        }
+
+    # 6. Unstructured fallback (possibly with leading timestamp)
     ts_raw = None
     dt = None
     msg = stripped

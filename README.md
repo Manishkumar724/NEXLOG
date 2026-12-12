@@ -5,7 +5,7 @@
 NEXLOG is a database-free, enterprise-grade web platform built with Python and Flask for intelligent file discovery, multi-format log analysis, statistical anomaly detection, and automated CSV/PDF reporting.
 
 ---
-
+##LINK FOR APPLICATION-  https://nexlog-jmoy.onrender.com
 ## Architectural Decision: Strictly Database-Free
 
 NEXLOG is intentionally engineered **without any database** (no SQL, NoSQL, SQLite, Redis, or external storage).

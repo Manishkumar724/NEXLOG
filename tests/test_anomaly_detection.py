@@ -31,3 +31,19 @@ def test_missing_timestamps_fallback():
     patterns = analyze_error_patterns(parsed["entries"])
     result = detect_anomalies(parsed["entries"], patterns)
     assert result["summary"]["granularity"] == "line_window"
+
+
+def test_four_interval_zero_baseline_burst():
+    lines = []
+    # 3 quiet minutes with 0 errors
+    for minute in range(3):
+        lines.append(f"2026-12-09 11:0{minute}:05 - app - INFO - Healthy")
+        lines.append(f"2026-12-09 11:0{minute}:10 - app - INFO - Healthy")
+    # 4th minute has 6 distinct errors
+    for sec in range(6):
+        lines.append(f"2026-12-09 11:03:{sec:02d} - app - ERROR - Distinct failure code {sec}")
+
+    parsed = parse_log_content("\n".join(lines))
+    patterns = analyze_error_patterns(parsed["entries"])
+    result = detect_anomalies(parsed["entries"], patterns)
+    assert result["summary"]["statistical_anomalies"] >= 1

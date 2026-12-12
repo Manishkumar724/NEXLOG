@@ -28,6 +28,17 @@ def test_csv_and_pdf_generation():
     assert csv_name.endswith(".csv")
     assert "'=HYPERLINK" in csv_text  # Formula injection neutralized
 
+    # Tab/CR formula injection check
+    state["log_analysis"]["entries"].append({
+        "line_number": 3,
+        "timestamp_display": "2026-12-09 10:00:06",
+        "severity": "ERROR",
+        "source": "api",
+        "message": "\t=cmd|' /C calc'!A0",
+    })
+    csv_tab, _ = generate_csv_report("error_summary", state)
+    assert "'\t=cmd" in csv_tab
+
     pdf_bytes, pdf_name = generate_pdf_report(state)
     assert pdf_name.endswith(".pdf")
     assert pdf_bytes.startswith(b"%PDF")

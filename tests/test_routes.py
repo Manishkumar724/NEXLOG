@@ -84,3 +84,25 @@ def test_invalid_file_and_oversized_upload(client):
         content_type="multipart/form-data",
     )
     assert oversized.status_code == 413
+
+
+def test_security_headers_and_analytics_filter(client):
+    resp = client.get("/api/health")
+    assert resp.headers.get("X-Content-Type-Options") == "nosniff"
+    assert resp.headers.get("X-Frame-Options") == "DENY"
+    assert resp.headers.get("Cache-Control") == "no-store"
+
+    log_bytes = (
+        b"2026-12-09 10:00:00 - auth - ERROR - Login failed\n"
+        b"2026-12-09 10:00:01 - auth - WARNING - Slow response\n"
+    )
+    client.post(
+        "/api/logs/analyze",
+        data={"file": (io.BytesIO(log_bytes), "app.log")},
+        content_type="multipart/form-data",
+    )
+    filtered = client.post("/api/analytics/summary", json={"severity": "ERROR"})
+    assert filtered.status_code == 200
+    cards = filtered.get_json()["cards"]
+    assert cards["errors_detected"] == 1
+    assert cards["warnings_detected"] == 0

@@ -57,9 +57,21 @@ def test_content_search_modes_and_case_sensitivity():
 
 
 def test_redos_regex_rejected():
-    compiled, err = validate_regex(r"(a+)+$")
-    assert compiled is None
-    assert "backtracking" in err.lower()
+    for pattern in (r"(a+)+$", r"(a+){2,}$", r"(a|b){3,}$"):
+        compiled, err = validate_regex(pattern)
+        assert compiled is None
+        assert "backtracking" in err.lower()
+
+
+def test_rate_limiter_enforces_limit_and_prunes_stale():
+    from modules.security import InMemoryRateLimiter
+
+    limiter = InMemoryRateLimiter(max_requests=2, window_seconds=60)
+    assert limiter.is_allowed("10.0.0.1")[0] is True
+    assert limiter.is_allowed("10.0.0.1")[0] is True
+    allowed, retry = limiter.is_allowed("10.0.0.1")
+    assert allowed is False
+    assert retry >= 1
 
 
 def test_duplicate_detection_by_sha256():

@@ -14,15 +14,21 @@ document.addEventListener("DOMContentLoaded", () => {
       start_time: document.getElementById("anStartTime").value,
       end_time: document.getElementById("anEndTime").value,
     };
-    const res = await fetch("/api/analytics/summary", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json();
-    if (res.ok) {
-      renderAnalytics(data);
-      showToast("Analytics updated.", "success");
+    try {
+      const res = await fetch("/api/analytics/summary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        renderAnalytics(data);
+        showToast("Analytics updated.", "success");
+      } else {
+        showToast(data.error || "Failed to update analytics.", "error");
+      }
+    } catch (err) {
+      showToast("Network error while updating analytics.", "error");
     }
   });
 });
@@ -95,7 +101,7 @@ function renderAnalytics(data) {
     type: "doughnut",
     data: {
       labels: hasExt ? ext.labels.map(e => `.${e}`) : ["No Files"],
-      datasets: [{ data: hasExt ? ext.values : [1], backgroundColor: hasExt ? ["#3b82f6", "#06b6d4", "#14b8a6", "#8b5cf6", "#f97316"] : ["#1f2d47"], borderWidth: 0 }],
+      datasets: [{ data: hasExt ? ext.values : [1], backgroundColor: hasExt ? ["#3b82f6", "#06b6d4", "#14b8a6", "#8b5cf6", "#f97316", "#eab308"] : ["#1f2d47"], borderWidth: 0 }],
     },
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "right" } } },
   });

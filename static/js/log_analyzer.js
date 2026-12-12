@@ -102,10 +102,10 @@ function renderLogAnalysis(data) {
   logTimelineChart = new Chart(ctx, {
     type: "line",
     data: {
-      labels: buckets.map((b) => b.interval),
+      labels: buckets.length ? buckets.map((b) => b.interval) : ["No Data"],
       datasets: [
-        { label: "Errors/Critical", data: buckets.map((b) => b.errors), borderColor: "#f97316", tension: 0.3 },
-        { label: "Warnings", data: buckets.map((b) => b.warnings), borderColor: "#eab308", tension: 0.3 },
+        { label: "Errors/Critical", data: buckets.length ? buckets.map((b) => b.errors) : [0], borderColor: "#f97316", tension: 0.3 },
+        { label: "Warnings", data: buckets.length ? buckets.map((b) => b.warnings) : [0], borderColor: "#eab308", tension: 0.3 },
       ],
     },
     options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
@@ -127,19 +127,23 @@ async function fetchLogPage(page) {
     case_sensitive: document.getElementById("logCaseChk").checked,
     page,
   };
-  const res = await fetch("/api/logs/filter", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  const data = await res.json();
-  if (!res.ok) {
-    showToast(data.error || "Filter failed.", "error");
-    return;
+  try {
+    const res = await fetch("/api/logs/filter", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.error || "Filter failed.", "error");
+      return;
+    }
+    currentPage = data.page;
+    totalPages = data.total_pages;
+    renderLogTable(data.entries_page, data.total_filtered);
+  } catch (err) {
+    showToast("Network error while filtering logs.", "error");
   }
-  currentPage = data.page;
-  totalPages = data.total_pages;
-  renderLogTable(data.entries_page, data.total_filtered);
 }
 
 function renderLogTable(entries, totalFiltered) {

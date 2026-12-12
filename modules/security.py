@@ -14,8 +14,8 @@ from werkzeug.utils import secure_filename
 
 # Heuristic check for catastrophic backtracking patterns (ReDoS protection)
 _REDOS_PATTERNS = [
-    re.compile(r"\([^)]*[+*][^)]*\)[+*]"),
-    re.compile(r"\([^)]*\|[^)]*\)[+*]{2,}"),
+    re.compile(r"\([^)]*[+*][^)]*\)(?:[+*]|\{\d+,?\d*\})"),
+    re.compile(r"\([^)]*\|[^)]*\)(?:[+*]{2,}|\{\d+,\})"),
 ]
 
 
@@ -107,6 +107,10 @@ class InMemoryRateLimiter:
         now = time.monotonic()
         cutoff = now - self.window_seconds
         with self._lock:
+            if len(self._hits) > 1000:
+                stale_keys = [k for k, q in self._hits.items() if not q or q[-1] < cutoff]
+                for k in stale_keys:
+                    del self._hits[k]
             dq = self._hits[client_key]
             while dq and dq[0] < cutoff:
                 dq.popleft()

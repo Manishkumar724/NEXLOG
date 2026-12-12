@@ -24,7 +24,7 @@ from reportlab.platypus import (
 def _safe_csv_cell(value: Any) -> str:
     """Convert value to string and neutralize spreadsheet formula injection."""
     s = "" if value is None else str(value)
-    if s and s[0] in ("=", "+", "-", "@"):
+    if s and s[0] in ("=", "+", "-", "@", "\t", "\r"):
         return "'" + s
     return s
 

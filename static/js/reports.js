@@ -1,28 +1,32 @@
 /* Report Generation & Download Handlers */
 
 async function downloadBlob(url, payload, defaultFilename) {
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload || {}),
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: "Export failed." }));
-    showToast(err.error || "Export failed.", "error");
-    return;
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {}),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: "Export failed." }));
+      showToast(err.error || "Export failed.", "error");
+      return;
+    }
+    const disp = res.headers.get("Content-Disposition") || "";
+    const match = disp.match(/filename="([^"]+)"/);
+    const filename = match ? match[1] : defaultFilename;
+    const blob = await res.blob();
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(link.href);
+    showToast(`Downloaded ${filename}`, "success");
+  } catch (err) {
+    showToast("Network error during export.", "error");
   }
-  const disp = res.headers.get("Content-Disposition") || "";
-  const match = disp.match(/filename="([^"]+)"/);
-  const filename = match ? match[1] : defaultFilename;
-  const blob = await res.blob();
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(link.href);
-  showToast(`Downloaded ${filename}`, "success");
 }
 
 document.addEventListener("DOMContentLoaded", () => {

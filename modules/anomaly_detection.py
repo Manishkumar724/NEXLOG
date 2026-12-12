@@ -130,6 +130,20 @@ def detect_anomalies(
                     ),
                     "severity_hint": "medium",
                 })
+            elif local_ma == 0 and obs >= 5:
+                anomalies.append({
+                    "description": f"Unusual activity pattern: Sudden burst of errors in '{key}'.",
+                    "classification": "Statistical anomaly",
+                    "time_interval": key,
+                    "observed_frequency": int(obs),
+                    "baseline_frequency": 0.0,
+                    "detection_method": "Moving-average burst detection (sudden burst from zero baseline)",
+                    "reason": (
+                        f"Observed {int(obs)} errors in '{key}' while all neighboring intervals "
+                        f"had 0 errors."
+                    ),
+                    "severity_hint": "high" if obs >= 10 else "medium",
+                })
 
     # 2. Repeated failure concentration (Heuristic warning)
     repeated_errors = error_patterns.get("repeated_errors", [])

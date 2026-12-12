@@ -12,7 +12,7 @@ NEXLOG follows a modular Flask Blueprint architecture separating HTTP routing (`
 ## 3. Security Controls
 - Extension allowlisting (`ALLOWED_SEARCH_EXTENSIONS`, `ALLOWED_LOG_EXTENSIONS`)
 - `MAX_CONTENT_LENGTH` request cap (413 handling)
-- ReDoS-safe regex compilation (`validate_regex`)
-- In-memory sliding-window rate limiting (`InMemoryRateLimiter`)
-- Spreadsheet formula injection neutralization in CSV exports
+- ReDoS-safe regex compilation (`validate_regex` guarding nested quantifiers and `{m,n}` backtracking)
+- In-memory sliding-window rate limiting with stale-key pruning (`InMemoryRateLimiter`)
+- Spreadsheet formula injection neutralization (`=`, `+`, `-`, `@`, `\t`, `\r`) in CSV exports
 - Security response headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Cache-Control: no-store`)

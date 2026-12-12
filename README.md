@@ -26,9 +26,9 @@ NEXLOG is intentionally engineered **without any database** (no SQL, NoSQL, SQLi
    - **SHA-256 Duplicate File Detection:** Groups identical files by cryptographic hash regardless of filename.
 
 2. **Advanced Log Analyzer**
-   - Multi-format parser supporting Python logging, Standard timestamped logs, Apache/Nginx access & error logs, JSON-lines, and unstructured text fallback.
+   - Multi-format parser supporting Python logging, Standard timestamped logs, Apache/Nginx access & error logs, Syslog (RFC 3164), JSON-lines (including numeric levels and epoch/nanosecond timestamps), and unstructured text fallback.
    - Severity classification (`CRITICAL`, `ERROR`, `WARNING`, `INFO`, `DEBUG`, `OTHER`) with benign-phrase filtering.
-   - Repeated error pattern grouping via token normalization (UUIDs, IPs, hex, timestamps, numbers).
+   - Repeated error pattern grouping via token normalization (UUIDs, IPs, hex/trace IDs, timestamps, durations, numbers).
    - Paginated, filterable, and sortable log inspection table.
 
 3. **Statistical Anomaly Detection**

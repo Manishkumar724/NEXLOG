@@ -69,9 +69,9 @@ _WEB_ERROR_LOG_RE = re.compile(
     r"\[(?P<lvl>[a-zA-Z:]+)\]\s+(?P<msg>.*)$"
 )
 
-# 5. Syslog (RFC 3164): Dec  9 10:15:30 host proc[1234]: message
+# 5. Syslog (RFC 3164, with optional <PRI> prefix): Dec  9 10:15:30 host proc[1234]: message
 _SYSLOG_RE = re.compile(
-    r"^(?P<ts>[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?P<host>\S+)\s+"
+    r"^(?:<\d{1,3}>)?(?P<ts>[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?P<host>\S+)\s+"
     r"(?P<proc>[A-Za-z0-9_.\-/]+)(?:\[\d+\])?:\s*(?P<msg>.*)$"
 )
 
@@ -91,6 +91,7 @@ _TS_FORMATS = (
     "%Y-%m-%d %H:%M:%S.%f",
     "%Y-%m-%d %H:%M:%S",
     "%Y-%m-%dT%H:%M:%S.%f",
+    "%Y-%m-%dT%H:%M:%S,%f",
     "%Y-%m-%dT%H:%M:%S",
     "%Y-%m-%dT%H:%M:%SZ",
     "%Y/%m/%d %H:%M:%S",
@@ -116,6 +117,8 @@ def parse_timestamp(ts_str: Optional[str]) -> Optional[datetime]:
     cleaned = str(ts_str).strip()
     if cleaned.isdigit() and len(cleaned) in (10, 13):
         return parse_timestamp(int(cleaned))
+    if re.fullmatch(r"\d{10}\.\d+", cleaned):
+        return parse_timestamp(float(cleaned))
     if cleaned.endswith("Z") and len(cleaned) > 10:
         cleaned = cleaned[:-1]
     # Normalize ISO timezone like +00:00 or +0000 if present

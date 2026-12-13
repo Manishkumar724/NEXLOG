@@ -15,6 +15,7 @@ from werkzeug.utils import secure_filename
 # Heuristic check for catastrophic backtracking patterns (ReDoS protection)
 _REDOS_PATTERNS = [
     re.compile(r"\([^)]*[+*][^)]*\)(?:[+*]|\{\d+,?\d*\})"),
+    re.compile(r"\(\s*\([^)]*[+*][^)]*\)\s*\)(?:[+*]|\{\d+,?\d*\})"),
     re.compile(r"\([^)]*\|[^)]*\)(?:[+*]{2,}|\{\d+,\})"),
 ]
 

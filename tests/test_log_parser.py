@@ -74,3 +74,23 @@ def test_repeated_error_normalizes_durations_and_trace_ids():
     assert patterns["repeated_errors"][0]["count"] == 2
     assert "<DUR>" in patterns["repeated_errors"][0]["pattern"]
     assert "<HEX>" in patterns["repeated_errors"][0]["pattern"]
+
+
+def test_iso_comma_float_epoch_syslog_pri_and_short_hex_normalization():
+    sample = "\n".join([
+        "2026-12-09T10:15:30,123 [ERROR] worker: Comma ISO timestamp trace=9f8e7d6c5b4a",
+        '{"ts": "1733741730.123", "level": "ERROR", "service": "api", "msg": "String float epoch trace=1a2b3c4d5e6f"}',
+        "<34>Dec  9 10:15:35 prod-web sshd[4321]: Authentication failed for deceased user",
+    ])
+    parsed = parse_log_content(sample)
+    assert parsed["total_entries"] == 3
+    assert parsed["entries"][0]["timestamp"] is not None
+    assert parsed["entries"][1]["timestamp"] is not None
+    assert parsed["entries"][2]["format_type"] == "syslog"
+    assert parsed["entries"][2]["severity"] == "ERROR"
+
+    from modules.error_detection import normalize_message
+
+    norm = normalize_message("Request trace=9f8e7d6c5b4a failed for deceased user")
+    assert "trace=<HEX>" in norm
+    assert "deceased" in norm

@@ -57,7 +57,7 @@ def test_content_search_modes_and_case_sensitivity():
 
 
 def test_redos_regex_rejected():
-    for pattern in (r"(a+)+$", r"(a+){2,}$", r"(a|b){3,}$"):
+    for pattern in (r"(a+)+$", r"((a+))+$", r"(a+){2,}$", r"(a|b){3,}$"):
         compiled, err = validate_regex(pattern)
         assert compiled is None
         assert "backtracking" in err.lower()

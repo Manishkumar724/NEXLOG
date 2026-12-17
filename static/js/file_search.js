@@ -100,6 +100,36 @@ document.addEventListener("DOMContentLoaded", () => {
       btn.disabled = false;
     }
   });
+
+  // Export Search CSV with friendly empty-state toast
+  const exportCsvBtn = document.getElementById("exportSearchCsvBtn");
+  if (exportCsvBtn) {
+    exportCsvBtn.addEventListener("click", async (e) => {
+      e.preventDefault();
+      try {
+        const res = await fetch(exportCsvBtn.getAttribute("href"));
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ error: "No file search results available." }));
+          showToast(err.error || "Export failed.", "error");
+          return;
+        }
+        const disp = res.headers.get("Content-Disposition") || "";
+        const match = disp.match(/filename="([^"]+)"/);
+        const filename = match ? match[1] : "nexlog_file_search.csv";
+        const blob = await res.blob();
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(link.href);
+        showToast(`Downloaded ${filename}`, "success");
+      } catch (err) {
+        showToast("Network error during CSV export.", "error");
+      }
+    });
+  }
 });
 
 function highlightText(line, spans) {

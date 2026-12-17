@@ -106,3 +106,24 @@ def test_security_headers_and_analytics_filter(client):
     cards = filtered.get_json()["cards"]
     assert cards["errors_detected"] == 1
     assert cards["warnings_detected"] == 0
+
+
+def test_file_search_csv_export_empty_and_populated(client):
+    empty_resp = client.get("/api/files/export-csv")
+    assert empty_resp.status_code == 400
+
+    search_resp = client.post(
+        "/api/files/search",
+        data={
+            "query": "timeout",
+            "mode": "partial",
+            "files": [(io.BytesIO(b"ok\ntimeout error\n"), "app.log")],
+        },
+        content_type="multipart/form-data",
+    )
+    assert search_resp.status_code == 200
+
+    csv_resp = client.get("/api/files/export-csv")
+    assert csv_resp.status_code == 200
+    assert b"app.log" in csv_resp.data
+    assert b"timeout error" in csv_resp.data

@@ -16,7 +16,7 @@ from werkzeug.utils import secure_filename
 _REDOS_PATTERNS = [
     re.compile(r"\([^)]*[+*][^)]*\)(?:[+*]|\{\d+,?\d*\})"),
     re.compile(r"\(\s*\([^)]*[+*][^)]*\)\s*\)(?:[+*]|\{\d+,?\d*\})"),
-    re.compile(r"\([^)]*\|[^)]*\)(?:[+*]{2,}|\{\d+,\})"),
+    re.compile(r"\([^)]*\|[^)]*\)(?:[+*]|\{\d+,?\d*\})"),
 ]
 
 

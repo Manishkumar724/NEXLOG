@@ -75,6 +75,12 @@ _SYSLOG_RE = re.compile(
     r"(?P<proc>[A-Za-z0-9_.\-/]+)(?:\[\d+\])?:\s*(?P<msg>.*)$"
 )
 
+# 5b. Syslog (RFC 5424): <34>1 2026-12-09T10:15:30.123Z host proc 1234 - - message
+_SYSLOG_5424_RE = re.compile(
+    r"^<\d{1,3}>\d+\s+(?P<ts>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:?\d{2})?)\s+"
+    r"(?P<host>\S+)\s+(?P<proc>\S+)\s+\S+\s+\S+\s+(?:\[.*?\]|-)\s*(?P<msg>.*)$"
+)
+
 # Leading timestamp extractor for unstructured lines
 _LEADING_TS_RE = re.compile(
     r"^(?P<ts>\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}:\d{2}(?:[.,]\d{1,9})?(?:Z|[+-]\d{2}:?\d{2})?)\s+(?P<rest>.*)$"
@@ -173,7 +179,7 @@ def parse_log_line(raw_line: str, line_number: int) -> Dict[str, Any]:
                 severity = _SEVERITY_MAP.get(raw_lvl) or _NUMERIC_LEVEL_MAP.get(raw_lvl, "OTHER")
                 ts_raw = obj.get("timestamp") or obj.get("time") or obj.get("ts") or obj.get("@timestamp")
                 dt = parse_timestamp(ts_raw) if ts_raw is not None else None
-                msg = str(obj.get("message") or obj.get("msg") or obj.get("event") or stripped)
+                msg = str(obj.get("message") or obj.get("msg") or obj.get("event") or obj.get("error") or stripped)
                 src = str(obj.get("logger") or obj.get("source") or obj.get("service") or "-")
                 if severity == "OTHER":
                     severity = _classify_unstructured(msg)
@@ -284,6 +290,24 @@ def parse_log_line(raw_line: str, line_number: int) -> Dict[str, Any]:
             "timestamp_display": dt.strftime("%Y-%m-%d %H:%M:%S") if dt else ts_raw,
             "severity": _classify_unstructured(msg),
             "source": m.group("proc"),
+            "message": msg,
+            "raw_line": line,
+            "format_type": "syslog",
+        }
+
+    # 5b. Syslog (RFC 5424)
+    m = _SYSLOG_5424_RE.match(stripped)
+    if m:
+        ts_raw = m.group("ts")
+        dt = parse_timestamp(ts_raw)
+        msg = m.group("msg").strip()
+        proc = m.group("proc")
+        return {
+            "line_number": line_number,
+            "timestamp": dt.isoformat() if dt else None,
+            "timestamp_display": dt.strftime("%Y-%m-%d %H:%M:%S") if dt else ts_raw,
+            "severity": _classify_unstructured(msg),
+            "source": proc if proc != "-" else m.group("host"),
             "message": msg,
             "raw_line": line,
             "format_type": "syslog",

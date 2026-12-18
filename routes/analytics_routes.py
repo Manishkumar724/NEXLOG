@@ -29,8 +29,8 @@ def api_analytics_summary():
 
     payload = request.get_json(silent=True) or {}
     severity = payload.get("severity", "ALL")
-    start_time = payload.get("start_time")
-    end_time = payload.get("end_time")
+    start_time = (payload.get("start_time") or "").strip()
+    end_time = (payload.get("end_time") or "").strip()
 
     log_data = state.get("log_analysis")
     if not log_data or (severity in ("ALL", "", None) and not start_time and not end_time):

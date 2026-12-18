@@ -158,14 +158,14 @@ function renderSearchResults(data) {
   }
 
   let html = `<div class="card"><div class="card-header"><h2 class="card-title">Search Results (${data.summary.total_matches} matches in ${data.summary.files_matched} files)</h2></div>`;
-  data.results.forEach((fileRes) => {
+  data.results.forEach((fileRes, fileIdx) => {
     html += `<div style="margin-bottom:18px;border:1px solid var(--border-subtle);border-radius:10px;padding:14px;background:var(--bg-secondary);">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <div><strong>${escapeHtml(fileRes.filename)}</strong> <span class="badge badge-INFO">.${escapeHtml(fileRes.extension)}</span> <span class="card-subtitle">${formatBytes(fileRes.size_bytes)}</span></div>
         <span class="badge badge-WARNING">${fileRes.match_count} match(es)</span>
       </div>`;
     fileRes.matches.forEach((m, idx) => {
-      const ctxId = `ctx_${escapeHtml(fileRes.filename).replace(/[^a-zA-Z0-9]/g, "_")}_${idx}`;
+      const ctxId = `ctx_${fileIdx}_${idx}`;
       const hasCtx = (m.context_before && m.context_before.length) || (m.context_after && m.context_after.length);
       html += `<div style="padding:8px 0;border-top:1px solid var(--border-subtle);">
         <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;">

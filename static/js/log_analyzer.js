@@ -74,7 +74,8 @@ function renderLogAnalysis(data) {
     <div class="stat-card"><div class="stat-label">DEBUG</div><div class="stat-value" style="color:var(--sev-debug);">${sev.DEBUG || 0}</div></div>
   `;
 
-  document.getElementById("logFormatBadge").textContent = `Format: ${data.dominant_format} • ${formatBytes(data.size_bytes)}`;
+  const truncNote = data.truncated ? " • Truncated to max line limit" : "";
+  document.getElementById("logFormatBadge").textContent = `Format: ${data.dominant_format} • ${formatBytes(data.size_bytes)}${truncNote}`;
 
   const repBox = document.getElementById("repeatedErrorsBox");
   const reps = (data.error_patterns && data.error_patterns.repeated_errors) || [];

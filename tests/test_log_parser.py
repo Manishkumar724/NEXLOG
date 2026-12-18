@@ -94,3 +94,23 @@ def test_iso_comma_float_epoch_syslog_pri_and_short_hex_normalization():
     norm = normalize_message("Request trace=9f8e7d6c5b4a failed for deceased user")
     assert "trace=<HEX>" in norm
     assert "deceased" in norm
+
+
+def test_rfc5424_syslog_json_error_key_and_tz_iso_normalization():
+    sample = "\n".join([
+        "<34>1 2026-12-09T10:15:30.123Z prod-web sshd 4321 - - Authentication failed for user",
+        '{"timestamp": "2026-12-09T10:15:31+05:30", "level": "ERROR", "service": "proxy", "error": "Upstream connection refused"}',
+    ])
+    parsed = parse_log_content(sample)
+    assert parsed["total_entries"] == 2
+    assert parsed["entries"][0]["format_type"] == "syslog"
+    assert parsed["entries"][0]["source"] == "sshd"
+    assert parsed["entries"][0]["severity"] == "ERROR"
+    assert parsed["entries"][0]["timestamp"] is not None
+    assert parsed["entries"][1]["message"] == "Upstream connection refused"
+    assert parsed["entries"][1]["severity"] == "ERROR"
+
+    from modules.error_detection import normalize_message
+
+    norm = normalize_message("Retry scheduled at 2026-12-09T10:15:30+05:30 for host 10.0.0.1")
+    assert norm == "Retry scheduled at <TS> for host <IP>"

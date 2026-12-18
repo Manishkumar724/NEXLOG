@@ -57,10 +57,14 @@ def test_content_search_modes_and_case_sensitivity():
 
 
 def test_redos_regex_rejected():
-    for pattern in (r"(a+)+$", r"((a+))+$", r"(a+){2,}$", r"(a|b){3,}$"):
+    for pattern in (r"(a+)+$", r"((a+))+$", r"(a+){2,}$", r"(a|b){3,}$", r"(a|aa)+$", r"(foo|bar){1,3}$"):
         compiled, err = validate_regex(pattern)
         assert compiled is None
         assert "backtracking" in err.lower()
+
+    ok_compiled, ok_err = validate_regex(r"(GET|POST) /api/\w+")
+    assert ok_compiled is not None
+    assert ok_err is None
 
 
 def test_rate_limiter_enforces_limit_and_prunes_stale():

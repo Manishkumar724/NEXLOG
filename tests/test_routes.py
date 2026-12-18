@@ -127,3 +127,20 @@ def test_file_search_csv_export_empty_and_populated(client):
     assert csv_resp.status_code == 200
     assert b"app.log" in csv_resp.data
     assert b"timeout error" in csv_resp.data
+
+
+def test_analytics_whitespace_time_filter(client):
+    log_bytes = (
+        b"2026-12-09 10:00:00 - auth - ERROR - Login failed\n"
+        b"2026-12-09 10:00:01 - auth - WARNING - Slow response\n"
+    )
+    client.post(
+        "/api/logs/analyze",
+        data={"file": (io.BytesIO(log_bytes), "app.log")},
+        content_type="multipart/form-data",
+    )
+    resp = client.post("/api/analytics/summary", json={"severity": "ALL", "start_time": "   ", "end_time": "   "})
+    assert resp.status_code == 200
+    cards = resp.get_json()["cards"]
+    assert cards["errors_detected"] == 1
+    assert cards["warnings_detected"] == 1
